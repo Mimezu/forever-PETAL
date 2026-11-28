@@ -41,7 +41,10 @@ local function Mock(kind)
     local methods = {
         SetScript = function(self, name, fn) self.scripts[name] = fn end,
         GetScript = function(self, name) return self.scripts[name] end,
-        HookScript = function(self, name, fn) self.scripts[name] = fn end,
+        HookScript = function(self, name, fn)
+            local before = self.scripts[name]
+            self.scripts[name] = before and function(...) before(...); fn(...) end or fn
+        end,
         CreateTexture = function() return Mock() end,
         CreateFontString = function() return Mock() end,
         CreateMaskTexture = function() return Mock() end,
@@ -51,6 +54,7 @@ local function Mock(kind)
         Show = function(self) self.shown = true; if self.scripts.OnShow then self.scripts.OnShow(self) end end,
         Hide = function(self) self.shown = false; if self.scripts.OnHide then self.scripts.OnHide(self) end end,
         SetShown = function(self, v) self.shown = v and true or false end,
+        Click = function(self, ...) if self.scripts.OnClick then self.scripts.OnClick(self, ...) end end,
         GetChecked = function(self) return rawget(self, "checked") end,
         SetChecked = function(self, v) self.checked = v end,
         GetFontString = function(self) if not rawget(self, "fs") then rawset(self, "fs", Mock()) end; return rawget(self, "fs") end,
@@ -183,7 +187,8 @@ C_PetJournal = {
 
 -- Load the addon ----------------------------------------------------------------------
 local A = {}
-for _, file in ipairs({ "Core.lua", "Collection.lua", "Places.lua", "Summoner.lua", "Keepsakes.lua", "Skin.lua", "Keys.lua", "Pad.lua", "UI.lua", "Minimap.lua" }) do
+-- (MimezuPad last: the mock takes the first plain frame as Core's event frame)
+for _, file in ipairs({ "Core.lua", "Collection.lua", "Places.lua", "Summoner.lua", "Keepsakes.lua", "Skin.lua", "Keys.lua", "Pad.lua", "UI.lua", "Minimap.lua", "MimezuPad.lua" }) do
     assert(loadfile(file))("PETAL", A)
 end
 local function fire(event, ...) eventFrame.scripts.OnEvent(eventFrame, event, ...) end
@@ -330,6 +335,30 @@ check(A.LoadKeepsake("Road trip") and A.IsTravelling("40"), "loading restores th
 A.ToggleJournal()
 for page = 1, 4 do A.ToggleJournal(page) end
 check(_G.PetalJournal and _G.PetalJournal:IsShown(), "journal opens")
+
+-- The pad: the window is attached, L1 / R1 step the tabs, L2 / R2 the Pets filter
+local padHandle
+for _, h in ipairs(MimezuPad.handles or {}) do if h.window == _G.PetalJournal then padHandle = h end end
+check(padHandle ~= nil, "the journal is attached to MimezuPad")
+local opts = padHandle.opts
+A.ToggleJournal(4)
+opts.tabs(1)
+check(A.db.page == 1, "R1 after the last tab is the first")
+opts.tabs(-1)
+check(A.db.page == 4, "L1 before the first tab is the last")
+check(not opts.hasGroups(nil), "Saved sets has no groups")
+A.ToggleJournal(1)
+check(opts.hasGroups(nil) and not opts.hasGroups({}), "Pets has groups, not with a popup open")
+A.db.filter = "all"
+opts.groups(1)
+check(A.db.filter == "travel", "R2 steps the filter")
+opts.groups(-1); opts.groups(-1)
+check(A.db.filter == "fav", "L2 goes round")
+A.db.filter = "all"
+check(opts.words().PADTRIGGERS == "Filter", "Pets says Filter")
+A.ToggleJournal(2)
+check(opts.words().PADTRIGGERS == "Page", "Places says Page")
+check(not opts.busy(), "no setter listening")
 
 -- Together time is recorded ---------------------------------------------------------------------
 fire("PLAYER_LOGOUT")

@@ -1092,7 +1092,7 @@ local function Build()
                 PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
                 SelectPage(A.Pad.Wrap(Page(), #PAGES, dir))
             end,
-            hasGroups = function() return Page() == 1 or Page() == 2 end,
+            hasGroups = function(popup) return not popup and (Page() == 1 or Page() == 2) end,
             -- Pets: the filter; Places: a page of the list
             groups = function(dir)
                 if Page() == 1 then
