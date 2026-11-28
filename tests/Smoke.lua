@@ -183,7 +183,7 @@ C_PetJournal = {
 
 -- Load the addon ----------------------------------------------------------------------
 local A = {}
-for _, file in ipairs({ "Core.lua", "Collection.lua", "Places.lua", "Summoner.lua", "Keepsakes.lua", "Skin.lua", "Keys.lua", "UI.lua", "Minimap.lua" }) do
+for _, file in ipairs({ "Core.lua", "Collection.lua", "Places.lua", "Summoner.lua", "Keepsakes.lua", "Skin.lua", "Keys.lua", "Pad.lua", "UI.lua", "Minimap.lua" }) do
     assert(loadfile(file))("PETAL", A)
 end
 local function fire(event, ...) eventFrame.scripts.OnEvent(eventFrame, event, ...) end

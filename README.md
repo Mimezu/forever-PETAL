@@ -37,4 +37,4 @@ Pets of the other faction are hidden, as they are in Blizzard's journal.
 
 ## Tests
 
-From this folder: `lua5.1 tests/Smoke.lua` and `lua5.1 tests/Discovery.lua`.
+From this folder: `lua5.1 tests/Smoke.lua`, `lua5.1 tests/Discovery.lua` and `lua5.1 tests/Pad.lua`.

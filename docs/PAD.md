@@ -1,51 +1,42 @@
-# Petal on the pad (plan)
+# Petal on the pad
 
-The contract in `MimezuPad.lua` (PAD-NAV.md) applies. Below: what each page adds.
-One window is attached: `PetalJournal` (UI.lua). Built on first open, so Attach in `Build()`.
+The contract is MimezuPad's (PAD-NAV.md). Below: what Petal adds. One window is attached:
+`PetalJournal`, at the end of `Build()` in UI.lua (after its own OnShow / OnHide).
 
 ## The window (every page)
 
-- L1 / R1: the side tabs (Pets, Places, Options, Saved sets), through `SelectPage` with its tab sound.
-- B: closes the window. No levels to go back up (Pets' detail sits beside the list, not below it).
-  An edit box with the cursor in it loses it first (Saved sets' name and code boxes).
-- Footer: the bottom row has the On check, the version and Close, with no room left. The legend
-  takes the header's status line instead ("12 pets, 5 ticked"), like GPC. The status line hides while it shows.
-- Out of the ring: the title-bar close (Close is in the footer), the Places column headers (they show
-  a tooltip only).
+- L1 / R1: the side tabs (Pets, Places, Options, Saved sets), round at the ends, with the tab sound.
+- B: closes the window (no levels: Pets' detail sits beside its list). An edit box with the
+  cursor loses it first (library).
+- The legend takes the header's status line ("12 pets, 5 ticked"), which hides while it shows.
+- Out of the ring: the title-bar close (Close is in the footer), the Places column headers
+  (a tooltip only), each pet row's tick (R3 does it), the steppers' - / +.
 
 ## Pages
 
 | Page | L2 / R2 | Rows: X / Y / R3 | Notes |
 |---|---|---|---|
-| Pets | The filter: All, Ticked, Favorites | Pet row: X Summon (the double-click), R3 Use (the row's tick) | The row's tick leaves the ring (R3 does it). The search box is the keyboard's. The detail side (favorite, Summon, Use, 6 places, All places) is plain buttons. The model stays the mouse's. |
-| Places | A page of the list (no groups) | Pet row: X Summon | A grid of ticks: the d-pad goes cell to cell. Summon another at the top. |
-| Options | none | Key setter: Y Clear (its right-click) | The 3 steppers become value rows (left / right step them), skipped while off. The example line: A shows another. |
-| Saved sets | none | none | Rows: A selects. Load, Overwrite, Delete: A twice (their own confirm). The name and code boxes stay the keyboard's (typing, pasting). |
+| Pets | Filter: All, Ticked, Favorites | Pet row: X Summon (as the double-click), R3 Use (the tick) | A selects. The detail side is plain buttons. The search box and the model stay the keyboard's and mouse's. |
+| Places | Page: a view of the list | Pet row: X Summon | A grid of ticks: the d-pad goes cell to cell. |
+| Options | none | Key setter: Y Clear (its right-click) | The 3 steppers are value rows (left / right), skipped while off; up / down reach both of "Every [5] to [10]". The example line: A shows another. |
+| Saved sets | none | none | A selects a row. Load, Overwrite, Delete: A twice (their confirm). The edit boxes are the keyboard's. |
 
-Legend words: PAD3 "Summon", PADRSTICK "Use", PADLTRIGGER/PADRTRIGGER "Filter" on Pets, "Page" on Places.
-The key setters' Y says "Clear".
+On Pets and Places the focus starts on the first row in view (after L1 / R1 and L2 / R2 too).
+Legend words: X "Summon", Y "Clear", R3 "Use", L2 / R2 "Filter" (Pets) or "Page" (Places).
 
-## Key setters (Options; Keys.lua)
+## Key setters (Options)
 
-- A on a setter starts listening (as a click). While one listens, `busy` is true: every press passes on.
-- But a pad press never reaches the setter's `OnKeyDown`, so it can't be set to a pad button or
-  cancelled with B. Plan: while listening, the setter takes `OnGamePadButtonDown` itself. B cancels
-  (like Escape), any other button is the key (the "already set to..." question asks first). L1 / R1
-  stay the window's. Keyboard and mouse setting work as today.
-- The "already set" question is Blizzard's StaticPopup (`PETAL_REPLACE_KEY`): scoped to its two
-  buttons. A picks, B is Cancel.
+- A on a setter starts listening. While one listens, `busy`: every press passes on, so a pad
+  press goes to the game. Keyboard keys, Escape and the mouse set or cancel as before.
+- The "already set to..." question (`PETAL_REPLACE_KEY`, a StaticPopup) is the ring's top popup.
 
 ## Not attached
 
-- The Blizzard Settings page (Minimap.lua) lives in Blizzard's SettingsPanel: left to the game's pad UI.
-- The minimap icon is a single button, not a window.
+- The Blizzard Settings page (Minimap.lua): the game's own pad UI has it.
+- The minimap icon: a single button.
 
-## Library needs
+## Ideas, not built
 
-1. A way to hide a frame while the legend shows (`onLegend = fn(shown)`, or `hides = { frame }`).
-2. `words` per page (a function, or `{ [page] = {...} }`), for Filter / Page on L2 / R2.
-3. B: an EditBox with the cursor clears it first (a library default, for every addon).
-4. `popup()` may return a Blizzard StaticPopup; its buttons (not protected) are the ring's. Or the
-   library finds a shown StaticPopup itself, like Blizzard Menu menus.
-5. Value rows next to each other ("Every [5] to [10] min"): left / right step, so up / down must
-   reach both. They work spatially today; flag if the library changes the pick.
+- Pad capture in the setters (B cancels, another button is the key). Pad buttons are Gamepad
+  Companion's, so not tonight.
+- `padTip` on the pet rows and place icons (their tooltips say what they do).

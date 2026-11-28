@@ -26,6 +26,8 @@ local PAGES = {
 local frame
 local pageFrames, tabs, pageRefresh = {}, {}, {}
 local skin
+-- For the pad (docs/PAD.md): the window's handle, the lists, the Pets filters
+local pad, petList, placeList, petFilters
 
 -- Building blocks (same as Forever Names) ------------------------------------------
 
@@ -115,8 +117,15 @@ local function Stepper(parent, x, y, valueWidth, onStep)
     stepper.value:SetWidth(valueWidth)
     stepper.value:SetJustifyH("CENTER")
     stepper.plus = Button(parent, "+", x + 24 + valueWidth, y, 24, function() onStep(1) end)
+    -- The pad: one value row, left / right step it (its - / + stay the mouse's)
+    stepper.row = CreateFrame("Frame", nil, parent)
+    stepper.row:SetPoint("TOPLEFT", stepper.minus, "TOPLEFT")
+    stepper.row:SetPoint("BOTTOMRIGHT", stepper.plus, "BOTTOMRIGHT")
+    stepper.row.padNudge = onStep
+    stepper.minus.padSkip, stepper.plus.padSkip = true, true
     function stepper:SetEnabled(enabled)
         self.minus:SetEnabled(enabled); self.plus:SetEnabled(enabled)
+        self.row.enabled = enabled
         self.value:SetTextColor(unpack(enabled and { 1, 1, 1 } or DIM))
     end
     return stepper
@@ -198,6 +207,12 @@ local function ScrollList(parent, x, y, width, bottom, rowHeight, makeRow)
         empty:SetShown(count == 0)
         empty:SetText(emptyText or "")
     end
+    -- The pad: the first row in view (L2 / R2 land there), and a view's step
+    function list:TopRow() return A.Pad.TopRow(rows, scroll:GetTop()) end
+    function list:Page(dir)
+        scroll:SetVerticalScroll(A.Pad.PageScroll(scroll:GetVerticalScroll(), scroll:GetHeight(),
+            scroll:GetVerticalScrollRange(), dir))
+    end
     return list
 end
 -- The Blizzard pet-list row look: background, selection and hover.
@@ -208,6 +223,10 @@ local function ListRowArt(row, alpha)
     row.selected:SetAtlas("PetList-ButtonSelect"); row.selected:SetAllPoints()
     local hover = row:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAtlas("PetList-ButtonHighlight"); hover:SetAllPoints()
+end
+
+local function SummonPet(pet)
+    if A.IsSummonable(pet) then A.CallPet(pet) end
 end
 
 local function PetIcon(pet)
@@ -299,6 +318,7 @@ end
 -- Page 1: Pets ---------------------------------------------------------------------------
 
 local selectedKey
+local FILTERS = { { "All", "all" }, { "Ticked", "travel" }, { "Favorites", "fav" } }
 local function BuildPets(page)
     local db = A.db
     local LIST_W = 290
@@ -310,9 +330,9 @@ local function BuildPets(page)
     search:SetSize(LIST_W - 28, 22)
     search:HookScript("OnTextChanged", function() pageRefresh[1]() end)
 
-    local filters = Segmented(list, 8, -36, (LIST_W - 24) / 3, {
-        { "All", "all" }, { "Ticked", "travel" }, { "Favorites", "fav" },
-    }, function() return db.filter end, function(value) db.filter = value; pageRefresh[1]() end)
+    local filters = Segmented(list, 8, -36, (LIST_W - 24) / 3, FILTERS,
+        function() return db.filter end, function(value) db.filter = value; pageRefresh[1]() end)
+    petFilters = filters
     Tooltip(filters[2], "Ticked", "Only the pets Petal can summon.")
     Line(list, 8, -64, LIST_W - 16, 1, 0.25)
 
@@ -354,11 +374,14 @@ local function BuildPets(page)
             selectedKey = self.pet.key
             pageRefresh[1]()
         end)
-        row:SetScript("OnDoubleClick", function(self)
-            if A.IsSummonable(self.pet) then A.CallPet(self.pet) end
-        end)
+        row:SetScript("OnDoubleClick", function(self) SummonPet(self.pet) end)
+        -- The pad: X summons, R3 ticks (the tick itself leaves the ring)
+        row.padX = function() SummonPet(row.pet) end
+        row.padSwitch = function() row.check:Click() end
+        row.check.padSkip = true
         return row
     end)
+    petList = rows
 
     -- Detail: a wide model stage, then name, facts and places. ---------------------
     local detail = Card(page, nil, LIST_W + GAP, 0, DW, PH)
@@ -590,6 +613,7 @@ local function BuildPlaces(page)
         local header = PlaceToggle(grid, place, 26)
         header:SetPoint("TOP", grid, "TOPLEFT", center, -6)
         header:SetOn(true)
+        header.padSkip = true -- (a tooltip only)
         local label = grid:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
         label:SetPoint("TOP", header, "BOTTOM", 0, -2)
         label:SetText(A.PlaceInfo(place).short)
@@ -641,8 +665,10 @@ local function BuildPlaces(page)
         row.all = Cell(FIRST - 6 + 6 * COL + ALL / 2)
         row.all:SetScript("OnClick", function(self) A.SetAllPlaces(row.pet.key, self:GetChecked()) end)
         Tooltip(row.all, "All places", "Turns every place on or off for this pet.")
+        row.padX = function() SummonPet(row.pet) end
         return row
     end)
+    placeList = rows
 
     pageRefresh[2] = function()
         local place = A.GetPlace()
@@ -756,6 +782,7 @@ local function BuildOptions(page)
         Text(keyCard, entry.label, 14, y - 4, "GameFontHighlight")
         local setter = A.Keys.Setter(keyCard, entry.action, 170)
         setter:SetPoint("TOPLEFT", CW - 182, y)
+        setter.padY = function() setter:Click("RightButton") end -- (clears, as its right-click)
     end
     Check(keyCard, "minimapButton", "Minimap icon", 10, -86, TEXT_W)
 
@@ -967,7 +994,8 @@ local function Build()
     end
     local heading = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     heading:SetText("Petal")
-    skin.Frame(frame, heading)
+    local _, titleClose = skin.Frame(frame, heading)
+    if titleClose then titleClose.padSkip = true end -- (Close is in the footer)
     hooksecurefunc(frame, "StopMovingOrSizing", function(self)
         local p, _, rel, x, y = self:GetPoint()
         A.db.point = { p, nil, rel, x, y }
@@ -1055,6 +1083,48 @@ local function Build()
         SelectPage(A.db.page)
     end)
     frame:SetScript("OnHide", function() PlaySound(SOUNDKIT.IG_SPELLBOOK_CLOSE) end)
+
+    -- The pad (docs/PAD.md). Last: the window's own OnShow / OnHide are set above.
+    if MimezuPad and MimezuPad.Attach then
+        local function Page() return A.db.page end
+        pad = MimezuPad.Attach(frame, {
+            tabs = function(dir)
+                PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+                SelectPage(A.Pad.Wrap(Page(), #PAGES, dir))
+            end,
+            hasGroups = function() return Page() == 1 or Page() == 2 end,
+            -- Pets: the filter; Places: a page of the list
+            groups = function(dir)
+                if Page() == 1 then
+                    local index = 1
+                    for i, choice in ipairs(FILTERS) do if choice[2] == A.db.filter then index = i end end
+                    petFilters[A.Pad.Wrap(index, #FILTERS, dir)]:Click()
+                elseif Page() == 2 then
+                    placeList:Page(dir)
+                else
+                    return false
+                end
+                return true
+            end,
+            -- (on the lists' pages: the first row in view)
+            first = function()
+                if Page() == 1 then return petList:TopRow() end
+                if Page() == 2 then
+                    local row = placeList:TopRow()
+                    return row and row.cells[A.PLACES[1]]
+                end
+            end,
+            busy = function() return A.Keys.Listening() end,
+            staticPopups = { "PETAL_REPLACE_KEY" },
+            footer = { content, "TOPRIGHT", -2, -2 },
+            words = function()
+                return { PAD3 = "Summon", PAD4 = "Clear", PADRSTICK = "Use",
+                    PADTRIGGERS = Page() == 1 and "Filter" or "Page" }
+            end,
+            -- (the legend takes the status line's place)
+            onActive = function(on) header.status:SetAlpha(on and 0 or 1) end,
+        })
+    end
 end
 
 -- Live refresh: one refresh per frame at most, only while the window is open.
@@ -1069,6 +1139,7 @@ local function QueueRefresh()
             if refresh then refresh() end
             RefreshHeader()
             for _, entry in ipairs(checks) do entry.check:SetChecked(A.db[entry.key] == true) end
+            if pad then pad:Refresh() end
         end
     end)
 end

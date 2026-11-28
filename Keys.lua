@@ -100,6 +100,8 @@ K.Offer = Offer
 -- One at a time: starting another setter stops the one listening.
 local listening
 local setters = {}
+-- A setter waits for a key (the pad lets every press pass meanwhile)
+function K.Listening() return listening ~= nil end
 
 -- `plain` keeps Blizzard's button look (for the Settings page).
 function K.Setter(parent, action, width, plain)

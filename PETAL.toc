@@ -2,7 +2,7 @@
 ## Title: Petal
 ## Notes: Summons your pets automatically, with different pets for different places.
 ## Author: Mimezu
-## Version: 2.1.1
+## Version: 2.2.0
 ## SavedVariables: PETALDB
 ## IconTexture: Interface\AddOns\PETAL\Media\PetalIcon
 ## Category: Mimezu's Suite
@@ -14,5 +14,6 @@ Summoner.lua
 Keepsakes.lua
 Skin.lua
 Keys.lua
+Pad.lua
 UI.lua
 Minimap.lua
