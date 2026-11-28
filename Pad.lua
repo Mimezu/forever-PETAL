@@ -25,3 +25,12 @@ function P.TopRow(rows, viewTop)
     end
     return nil
 end
+
+-- A padTip for `owner`: the focus shows the tooltip the mouse would (show(owner)),
+-- and hides it when it leaves, if it is still the owner's.
+function P.Tip(owner, show)
+    return function(_, shown)
+        if shown then show(owner)
+        elseif GameTooltip:GetOwner() == owner then GameTooltip:Hide() end
+    end
+end

@@ -163,13 +163,15 @@ function K.Setter(parent, action, width, plain)
         end
     end)
     button:HookScript("OnHide", function(self) self:Stop() end)
-    button:SetScript("OnEnter", function(self)
+    local function Tip(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(_G["BINDING_NAME_" .. action] or action, 1, 0.82, 0)
         GameTooltip:AddLine("Click to set. Right-click to clear.", 1, 1, 1)
         GameTooltip:Show()
-    end)
+    end
+    button:SetScript("OnEnter", Tip)
     button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    button.padTip = A.Pad.Tip(button, Tip) -- (the pad's focus shows it too)
     button:Refresh()
     return button
 end

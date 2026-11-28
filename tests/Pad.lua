@@ -28,4 +28,17 @@ check(P.TopRow(rows, 520) == rows[1], "a row at the top edge is in view")
 check(P.TopRow({ Row(300, false) }, 500) == nil, "hidden rows are not")
 check(P.TopRow(rows, nil) == nil, "no view: none")
 
+-- padTip: the focus shows the owner's tooltip, and hides only its own
+local owned
+GameTooltip = { GetOwner = function() return owned end, Hide = function() owned = nil end }
+local owner, other = {}, {}
+local tip = P.Tip(owner, function(o) owned = o end)
+tip(owner, true)
+check(owned == owner, "focus shows the tooltip")
+tip(owner, false)
+check(owned == nil, "the focus leaving hides it")
+owned = other
+tip(owner, false)
+check(owned == other, "another owner's tooltip stays")
+
 print(("PETAL pad: %d assertions passed"):format(assertions))

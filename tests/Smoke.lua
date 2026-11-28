@@ -358,6 +358,8 @@ A.db.filter = "all"
 check(opts.words().PADTRIGGERS == "Filter", "Pets says Filter")
 A.ToggleJournal(2)
 check(opts.words().PADTRIGGERS == "Page", "Places says Page")
+check(not opts.hasGroups(nil), "Places: no L2 / R2 while the list fits (range 0)")
+check(type(rawget(A.Keys.Setter(UIParent, "PETAL_CHANGE_PET"), "padTip")) == "function", "a key setter has its padTip")
 check(not opts.busy(), "no setter listening")
 
 -- Together time is recorded ---------------------------------------------------------------------

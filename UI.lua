@@ -66,14 +66,16 @@ local function Card(parent, title, x, y, width, height)
     return card
 end
 local function Tooltip(owner, title, body)
-    owner:SetScript("OnEnter", function(self)
+    local function Show(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(type(title) == "function" and title(self) or title, 1, 0.82, 0)
         local text = type(body) == "function" and body(self) or body
         if text then GameTooltip:AddLine(text, 1, 1, 1, true) end
         GameTooltip:Show()
-    end)
+    end
+    owner:SetScript("OnEnter", Show)
     owner:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    owner.padTip = A.Pad.Tip(owner, Show) -- (the pad's focus shows it too)
 end
 local function Button(parent, text, x, y, width, onClick, height)
     local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
@@ -209,6 +211,7 @@ local function ScrollList(parent, x, y, width, bottom, rowHeight, makeRow)
     end
     -- The pad: the first row in view (L2 / R2 land there), and a view's step
     function list:TopRow() return A.Pad.TopRow(rows, scroll:GetTop()) end
+    function list:Scrolls() return (scroll:GetVerticalScrollRange() or 0) > 0 end
     function list:Page(dir)
         scroll:SetVerticalScroll(A.Pad.PageScroll(scroll:GetVerticalScroll(), scroll:GetHeight(),
             scroll:GetVerticalScrollRange(), dir))
@@ -1092,8 +1095,10 @@ local function Build()
                 PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
                 SelectPage(A.Pad.Wrap(Page(), #PAGES, dir))
             end,
-            hasGroups = function(popup) return not popup and (Page() == 1 or Page() == 2) end,
-            -- Pets: the filter; Places: a page of the list
+            hasGroups = function(popup)
+                return not popup and (Page() == 1 or (Page() == 2 and placeList:Scrolls()))
+            end,
+            -- Pets: the filter; Places: a page of the list, when it scrolls
             groups = function(dir)
                 if Page() == 1 then
                     local index = 1
